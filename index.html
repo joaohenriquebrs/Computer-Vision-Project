@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realidades Múltiplas — AR, VR, XR & Visão Computacional</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --border:   rgba(255,255,255,0.08);
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --radius:   10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+    header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .tab.active, .tab:hover { color: var(--text); border-color: rgba(255,255,255,0.25); background: #21262d; }
+    .tab.active { border-color: rgba(255,255,255,0.35); }
+
+    /* SCENE */
+    .scene {
+      position: relative;
+      height: 340px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #0a0e1a;
+    }
+    canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+    .hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(10,14,26,0.7);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px; font-weight: 600;
+      color: rgba(255,255,255,0.85);
+      letter-spacing: 0.05em;
+    }
+    .badge.ar  { background: rgba(14,80,50,0.75);  border-color: rgba(29,158,117,0.4); }
+    .badge.vr  { background: rgba(25,20,90,0.75);  border-color: rgba(127,119,221,0.4); }
+    .badge.xr  { background: rgba(60,20,10,0.75);  border-color: rgba(216,90,48,0.4); }
+    .badge.cv  { background: rgba(10,50,80,0.75);  border-color: rgba(55,138,221,0.4); }
+
+    /* CONTROLS */
+    .controls {
+      margin-top: 1rem;
+      display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+    }
+    .ctrl-row { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; }
+    .ctrl-label { font-size: 12px; color: var(--muted); min-width: 80px; }
+    .ctrl-row input[type=range] {
+      flex: 1; accent-color: #378ADD;
+      -webkit-appearance: none; height: 4px;
+      background: rgba(255,255,255,0.1); border-radius: 2px; cursor: pointer;
+    }
+    .ctrl-row input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px;
+      border-radius: 50%; background: #378ADD; cursor: pointer;
+    }
+    .val { font-size: 13px; font-weight: 600; min-width: 28px; text-align: right; }
+
+    /* METRICS */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px; margin-top: 1rem;
+    }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 14px;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .metric-val   { font-size: 20px; font-weight: 600; }
+    .green  { color: #1D9E75; }
+    .blue   { color: #378ADD; }
+    .amber  { color: #EF9F27; }
+    .coral  { color: #D85A30; }
+
+    /* INFO */
+    .info-box {
+      margin-top: 1rem; padding: 14px 16px;
+      border-left: 2px solid rgba(255,255,255,0.15);
+      background: var(--surface);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 13px; color: var(--muted); line-height: 1.7;
+    }
+    .info-box strong { color: var(--text); }
+
+    footer {
+      text-align: center; margin-top: 3rem;
+      font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Realidades Múltiplas</h1>
+  <p>AR · VR · XR · Visão Computacional — Simulador Interativo</p>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" data-mode="ar">Realidade Aumentada</button>
+    <button class="tab"        data-mode="vr">Realidade Virtual</button>
+    <button class="tab"        data-mode="xr">Realidade Estendida</button>
+    <button class="tab"        data-mode="cv">Visão Computacional</button>
+  </div>
+
+  <div class="scene">
+    <canvas id="c"></canvas>
+    <div class="hud">
+      <span class="badge ar" id="mode-badge">AR · LIVE</span>
+      <span class="badge"    id="fps-badge">60 fps</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-row">
+      <span class="ctrl-label" id="s1-label">Opacidade</span>
+      <input type="range" min="0" max="100" value="70" id="s1" />
+      <span class="val" id="s1-val">70</span>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label" id="s2-label">Velocidade</span>
+      <input type="range" min="1" max="10" value="5" id="s2" />
+      <span class="val" id="s2-val">5</span>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="metric-label" id="m1-l">Objetos detectados</div><div class="metric-val green"  id="m1">12</div></div>
+    <div class="metric"><div class="metric-label" id="m2-l">Latência (ms)</div>    <div class="metric-val blue"   id="m2">18</div></div>
+    <div class="metric"><div class="metric-label" id="m3-l">Confiança (%)</div>    <div class="metric-val amber"  id="m3">94</div></div>
+    <div class="metric"><div class="metric-label" id="m4-l">Camadas ativas</div>   <div class="metric-val coral"  id="m4">3</div></div>
+  </div>
+
+  <div class="info-box" id="info-text">
+    <strong>Realidade Aumentada (AR)</strong> — sobreposição de elementos digitais ao mundo físico em tempo real.
+    O pipeline processa o vídeo capturado, detecta superfícies planas e âncoras espaciais,
+    e renderiza geometrias virtuais registradas no espaço 3D real.
+  </div>
+</div>
+
+<footer>Projeto acadêmico · Computação Gráfica & Visão Computacional</footer>
+
+<script src="simulation.js"></script>
+</body>
+</html>
